@@ -1,6 +1,5 @@
+import { isRecord, type JsonRecord } from './shape.js';
 import type { ExecutionDetail } from './types.js';
-
-export type JsonRecord = Record<string, unknown>;
 
 /** What one run of a node left in an execution, reduced to what the checks look at. */
 export interface RunView {
@@ -8,10 +7,6 @@ export interface RunView {
   failed: boolean;
   /** The json of every item the run produced, by the kind of connection it left through ("main", "ai_tool"...). */
   outputs: ReadonlyMap<string, readonly JsonRecord[]>;
-}
-
-export function isRecord(value: unknown): value is JsonRecord {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 function jsonOfItems(branches: unknown): JsonRecord[] {

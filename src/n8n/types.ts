@@ -4,10 +4,12 @@ export interface Workflow {
   active: boolean;
 }
 
-/** Its nodes are unchecked, like everything the instance sends. */
+/** Its nodes and connections are unchecked, like everything the instance sends. */
 export interface WorkflowDetail extends Workflow {
   /** `runsOnAClock` is the way to read them. */
   nodes?: unknown;
+  /** `toolNodesOf` is the way to read them. */
+  connections?: unknown;
 }
 
 export type ExecutionStatus =
@@ -27,16 +29,7 @@ export interface Execution {
   stoppedAt: string | null;
 }
 
-export interface NodeRun {
-  data?: {
-    main?: Array<Array<{ json?: Record<string, unknown> }> | null>;
-  };
-}
-
 export interface ExecutionDetail extends Execution {
-  data?: {
-    resultData?: {
-      runData?: Record<string, NodeRun[]>;
-    };
-  };
+  /** Unchecked, like everything the instance sends: `readNodeRuns` is the way to read it. */
+  data?: unknown;
 }
