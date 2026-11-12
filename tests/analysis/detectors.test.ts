@@ -34,6 +34,7 @@ function input(overrides: Partial<DetectorInput> = {}): DetectorInput {
   return {
     workflow,
     runsOnAClock: true,
+    toolNodes: new Map(),
     executions: [],
     executionDetails: [],
     now: NOW,

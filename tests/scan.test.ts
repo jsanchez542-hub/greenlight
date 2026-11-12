@@ -157,6 +157,81 @@ describe('scan of a workflow whose nodes cannot be read', () => {
   });
 });
 
+describe('scan of a workflow with an agent whose tool fails', () => {
+  const summary = { id: 'wf-support', name: 'Support desk', active: true };
+  const runs = hourly(summary.id, 4);
+  const toolFailed = {
+    executionStatus: 'error',
+    error: { name: 'NodeApiError', message: 'The service was not able to process your request' },
+    data: { ai_tool: [[{ json: { error: 'The service was not able to process your request' } }]] },
+  };
+  const toolWorked = { executionStatus: 'success', data: { ai_tool: [[{ json: { status: 'fine' } }]] } };
+  const agentAnswered = { executionStatus: 'success', data: { main: [[{ json: { output: 'Done.' } }]] } };
+
+  function instanceWith(connections: unknown): typeof globalThis.fetch {
+    return (async (input: string | URL | Request) => {
+      const { pathname } = input instanceof URL ? input : new URL(String(input));
+      let body: unknown;
+      if (pathname === '/api/v1/workflows') {
+        body = { data: [summary] };
+      } else if (pathname.startsWith('/api/v1/workflows/')) {
+        body = { ...summary, nodes: [{ name: 'Webhook', type: 'n8n-nodes-base.webhook' }], connections };
+      } else if (pathname === '/api/v1/executions') {
+        body = { data: runs };
+      } else {
+        const run = runs.find((candidate) => pathname.endsWith(`/${candidate.id}`));
+        const failedInThisRun = run === runs[0] || run === runs[1];
+        body = {
+          ...run,
+          data: {
+            resultData: {
+              runData: { 'Check stock': [failedInThisRun ? toolFailed : toolWorked], 'Support agent': [agentAnswered] },
+            },
+          },
+        };
+      }
+      return new Response(JSON.stringify(body), { status: 200, headers: { 'content-type': 'application/json' } });
+    }) as typeof globalThis.fetch;
+  }
+
+  function scanWith(connections: unknown) {
+    const client = new N8nClient({
+      baseUrl: 'https://n8n.example.com',
+      apiKey: 'test-key',
+      fetch: instanceWith(connections),
+    });
+    return scan(client, { executionLimit: 200, detailSampleSize: 5, now: NOW });
+  }
+
+  it('reports the tool, with the agent it works for, and marks the workflow with a warning', async () => {
+    const result = await scanWith({
+      'Check stock': { ai_tool: [[{ node: 'Support agent', type: 'ai_tool', index: 0 }]] },
+    });
+
+    expect(result.findings).toEqual([
+      expect.objectContaining({
+        workflowId: summary.id,
+        detector: 'silent-error',
+        severity: 'warning',
+        evidence: { node: 'Check stock', agent: 'Support agent', executionsWithError: 2, executionsInspected: 4 },
+      }),
+    ]);
+    expect(result.workflows[0]?.health).toBe('warning');
+  });
+
+  it.each([
+    ['missing', undefined],
+    ['null', null],
+    ['text', 'text'],
+    ['a list', [{ node: 'Support agent' }]],
+  ])('goes on and says nothing about the tool when the connections are %s', async (_shape, connections) => {
+    const result = await scanWith(connections);
+
+    expect(result.findings).toEqual([]);
+    expect(result.workflows[0]?.health).toBe('healthy');
+  });
+});
+
 describe('scan with several workflows read at once', () => {
   interface Traffic {
     requests: number;
