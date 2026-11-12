@@ -98,4 +98,12 @@ describe('the check descriptions', () => {
       expect(detectorSeverities[detector]).toContain(severity);
     }
   });
+
+  it('are all shown by the sample data, which has a finding of every severity a check can raise', () => {
+    for (const [detector, severities] of Object.entries(detectorSeverities)) {
+      const shown = sampleResult.findings.filter((finding) => finding.detector === detector);
+
+      expect(new Set(shown.map((finding) => finding.severity)), detector).toEqual(new Set(severities));
+    }
+  });
 });

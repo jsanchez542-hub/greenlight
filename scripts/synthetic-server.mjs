@@ -6,14 +6,14 @@
 
 import { createServer } from 'node:http';
 import { pathToFileURL } from 'node:url';
-import { executionDetail, instanceAt } from '../examples/synthetic-data.mjs';
+import { instanceAt } from '../examples/synthetic-data.mjs';
 
 /**
  * @param {{ key: string, now?: Date, port?: number }} options
  * @returns {Promise<{ url: string, requests: Array<{ method: string, path: string, authorised: boolean }>, close: () => Promise<void> }>}
  */
 export async function startSyntheticServer({ key, now = new Date(), port = 0 }) {
-  const { workflows, executions } = instanceAt(now);
+  const { workflows, executions, detailOf } = instanceAt(now);
   const byId = new Map(Object.values(executions).flat().map((execution) => [execution.id, execution]));
   const requests = [];
 
@@ -48,7 +48,7 @@ export async function startSyntheticServer({ key, now = new Date(), port = 0 }) 
       send(200, { data: newestFirst, nextCursor: null });
     } else if (path.startsWith('/api/v1/executions/')) {
       const execution = byId.get(path.split('/').at(-1));
-      send(execution === undefined ? 404 : 200, execution === undefined ? {} : executionDetail(execution));
+      send(execution === undefined ? 404 : 200, execution === undefined ? {} : detailOf(execution));
     } else {
       send(404, {});
     }

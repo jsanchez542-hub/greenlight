@@ -7,10 +7,10 @@
 //   node examples/synthetic-instance.mjs --lang es   # the same report in Spanish
 
 import { N8nClient, renderReport, scan } from '../dist/index.js';
-import { executionDetail, instanceAt } from './synthetic-data.mjs';
+import { instanceAt } from './synthetic-data.mjs';
 
 const NOW = new Date('2026-03-02T09:00:00.000Z');
-const { workflows, executions } = instanceAt(NOW);
+const { workflows, executions, detailOf } = instanceAt(NOW);
 
 function respond(body, status = 200) {
   return new Response(JSON.stringify(body), {
@@ -40,7 +40,7 @@ async function syntheticInstance(input) {
   const execution = Object.values(executions)
     .flat()
     .find((candidate) => candidate.id === id);
-  return execution === undefined ? respond({}, 404) : respond(executionDetail(execution));
+  return execution === undefined ? respond({}, 404) : respond(detailOf(execution));
 }
 
 const client = new N8nClient({

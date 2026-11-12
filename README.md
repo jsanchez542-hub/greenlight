@@ -83,7 +83,7 @@ things that might theoretically go wrong.
 ## Example
 
 ```
-GreenLight  scanned 18 workflows  4 findings, 2 critical
+GreenLight  scanned 18 workflows  5 findings, 2 critical
 
 CRITICAL Order confirmations
          "Send receipt" emitted an error in 5 of the last 5 successful
@@ -116,6 +116,15 @@ WARNING  Price monitor
              expectedRuns  24
              windowHours   24
              baselineRuns  168
+
+WARNING  Support ticket triage
+         The tool "Look up customer" failed in 2 of the last 5 successful
+         executions. The agent that called it received the error and the workflow
+         reports success.
+             node                 Look up customer
+             agent                Triage agent
+             executionsWithError  2
+             executionsInspected  5
 ```
 
 That report is the real output of the program, run against a synthetic instance so the

@@ -81,7 +81,7 @@ podrían salir mal en teoría.
 ## Ejemplo
 
 ```
-GreenLight  18 workflows analizados  4 hallazgos, 2 críticos
+GreenLight  18 workflows analizados  5 hallazgos, 2 críticos
 
 CRÍTICO     Order confirmations
             “Send receipt” devolvió un error en 5 de las últimas 5 ejecuciones
@@ -117,6 +117,15 @@ ADVERTENCIA Price monitor
                 Ejecuciones esperadas        24
                 Ventana (horas)              24
                 Ejecuciones en el historial  168
+
+ADVERTENCIA Support ticket triage
+            La herramienta “Look up customer” falló en 2 de las últimas 5
+            ejecuciones correctas. El agente que la llamó recibió el error y el
+            workflow indica que todo fue bien.
+                Nodo                   Look up customer
+                Agente                 Triage agent
+                Ejecuciones con error  2
+                Ejecuciones revisadas  5
 ```
 
 Ese informe es la salida real del programa, ejecutado contra una instancia sintética para que el ejemplo
