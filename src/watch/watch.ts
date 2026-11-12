@@ -2,7 +2,7 @@ import type { Severity } from '../analysis/types.js';
 import { messagesFor, type Lang } from '../i18n/index.js';
 import type { ScanResult } from '../scan.js';
 import { revealControls } from '../untrusted-text.js';
-import { atLeast, trackFindings } from './findings.js';
+import { atLeast, peakOf, trackFindings } from './findings.js';
 import {
   buildFailureAlert,
   buildFindingsAlert,
@@ -105,9 +105,8 @@ export async function runCycle(deps: WatchDependencies): Promise<CycleOutcome> {
 
   const changes = trackFindings(state.tracker, result.findings, deps.options.clearAfterScans);
   const added = changes.added.filter((finding) => atLeast(finding.severity, deps.options.notifyMinimum));
-  const resolved = changes.resolved.filter((finding) =>
-    atLeast(finding.severity, deps.options.notifyMinimum),
-  );
+  // A finding may have calmed down before it went away: what counts is whether it was ever announced.
+  const resolved = changes.resolved.filter((finding) => atLeast(peakOf(finding), deps.options.notifyMinimum));
 
   // Everything that follows is recorded step by step, so an alert that fails to go out is
   // simply computed again next cycle instead of being lost.
