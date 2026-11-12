@@ -375,9 +375,9 @@ también se comunica.
 El fallo de una herramienta de un agente se reconoce de dos formas: la ejecución de la herramienta
 terminó en error, o su salida es el error que n8n escribe cuando a un paso se le pidió continuar. Una
 herramienta que pone su error en la salida como texto y aun así informa de una ejecución correcta no
-se distingue de una que respondió con un documento, así que no se comunica. Se comprobó en n8n 2.43.7
-y 2.45.7 con herramientas que llaman a un servicio y con herramientas que llaman a otro workflow. Un
-nodo escrito por otra persona puede guardar su fallo de otra manera.
+se distingue de una que respondió con un documento, así que no se comunica. Se comprobó en n8n 2.43.7,
+2.45.7 y 3.0.1 con herramientas que llaman a un servicio y con herramientas que llaman a otro
+workflow. Un nodo escrito por otra persona puede guardar su fallo de otra manera.
 
 El análisis lee cuatro workflows a la vez por defecto (`GREENLIGHT_CONCURRENCY`), así que nunca hay
 más de cuatro peticiones en curso contra tu instancia. En una instancia inventada de 500 workflows

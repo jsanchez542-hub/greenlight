@@ -363,9 +363,9 @@ handles on purpose, such as one routed through the error output of a node, is st
 The failure of a tool of an agent is recognised in two ways: the run of the tool ended in error,
 or its output is the error n8n writes for a step that was told to continue. A tool that puts its
 error into its output as plain text and still reports a successful run cannot be told from one
-that answered with a document, so it is not reported. This was checked on n8n 2.43.7 and 2.45.7
-with tools that call a service and tools that call another workflow. A node written by someone
-else may keep its failure in another way.
+that answered with a document, so it is not reported. This was checked on n8n 2.43.7, 2.45.7 and
+3.0.1 with tools that call a service and tools that call another workflow. A node written by
+someone else may keep its failure in another way.
 
 The scan reads four workflows at a time by default (`GREENLIGHT_CONCURRENCY`), so there are never
 more than four requests in flight against your instance. On an invented instance of 500 workflows
