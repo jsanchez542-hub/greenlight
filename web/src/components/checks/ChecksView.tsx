@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useMessages } from '@/i18n/context';
-import { detectorSeverity } from '@/lib/detectors';
+import { detectorSeverities } from '@/lib/detectors';
 import { countFindings, keyFindings } from '@/lib/findings';
 import { useResult } from '@/lib/scan-context';
 import { detectorNames } from '@/lib/status';
@@ -23,12 +23,13 @@ export function ChecksView() {
       <ul className={styles.list}>
         {detectorNames.map((name) => {
           const info = t.checks.detectors[name];
-          const severity = detectorSeverity[name];
+          const raised = detectorSeverities[name];
+          const [mostSerious] = raised;
           return (
-            <li key={name} className={styles.check} data-state={severity}>
+            <li key={name} className={styles.check} data-state={mostSerious}>
               <header className={styles.head}>
                 <h2>{info.label}</h2>
-                <StatusLabel state={severity} label={t.checks.raises(severity)} />
+                <StatusLabel state={mostSerious} label={t.checks.raises(raised)} />
                 <Link href={`/findings?check=${name}`} className={styles.count}>
                   {t.checks.inScan(counts[name])}
                 </Link>

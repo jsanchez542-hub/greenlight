@@ -48,7 +48,7 @@ function finding(text: string): Finding {
     detector: 'silent-error',
     severity: 'critical',
     summary: text,
-    evidence: { [text]: text, node: text },
+    evidence: { [text]: text, node: text, agent: text },
   };
 }
 
@@ -69,7 +69,7 @@ describe('text from an instance is never rendered as markup', () => {
 
     it(`${label} changes nothing in evidence, keys or values`, () => {
       expectPayloadToChangeNoStructure(
-        (text) => html(createElement(EvidenceList, { evidence: { [text]: text, node: text } })),
+        (text) => html(createElement(EvidenceList, { evidence: { [text]: text, node: text, agent: text } })),
         payload,
       );
     });

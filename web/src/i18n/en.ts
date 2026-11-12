@@ -276,7 +276,7 @@ export const en = {
   checks: {
     title: 'checks',
     meta: 'what each check looks for and the defaults it uses',
-    raises: (severity: 'critical' | 'warning') => `raises ${severity}`,
+    raises: (severities: readonly ('critical' | 'warning')[]) => `raises ${severities.join(' or ')}`,
     inScan: (count: number) => `${plural(count, 'finding', 'findings')} in this scan`,
     appliesTo: 'applies to',
     question: 'Question',
@@ -285,16 +285,17 @@ export const en = {
     detectors: {
       'silent-error': {
         label: 'Silent error',
-        question: 'Did a step fail inside a run that reported success?',
+        question: 'Did a step, or a tool of an AI agent, fail inside a run that reported success?',
         appliesTo: 'Active workflows with a recent successful execution',
         method:
-          'Opens a sample of the most recent successful executions and reads the output of every node. A node that emits an error as ordinary data is reported, even though the run finished green. This usually happens when a step has continue on fail enabled. A workflow that is switched off is not checked, because its history may hold old failures nobody needs to act on.',
+          'Opens a sample of the most recent successful executions and reads the output of every node. A node that emits an error as ordinary data is reported, even though the run finished green. This usually happens when a step has continue on fail enabled. The tools of an AI agent are read as well: n8n hands the error of a tool to the agent and lets the run go on, so it finishes green without anyone having chosen that. A workflow that is switched off is not checked, because its history may hold old failures nobody needs to act on.',
         thresholds: [
           { name: 'sample', value: '5 successful executions by default' },
           { name: 'history needed', value: 'none' },
+          { name: 'tool of an agent', value: 'warning, or critical if it failed in all of a sample of 3 or more' },
         ],
         review:
-          'Open the named node and read the error it returns. Check the credential or service behind it, then decide whether the workflow should stop on that failure instead of carrying on.',
+          'Open the named node and read the error it returns. Check the credential or service behind it, then decide whether the workflow should stop on that failure instead of carrying on. For a tool of an agent, read what the agent answered in those runs too: it may have replied without the data it needed.',
       },
       'duration-drift': {
         label: 'Duration drift',

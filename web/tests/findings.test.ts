@@ -1,7 +1,7 @@
 import type { DetectorName, Finding, Severity } from 'greenlight-n8n';
 import { describe, expect, it } from 'vitest';
 import { sampleResult } from '@/lib/sample';
-import { detectorSeverity } from '@/lib/detectors';
+import { detectorSeverities } from '@/lib/detectors';
 import {
   countFindings,
   filterFindings,
@@ -93,9 +93,9 @@ describe('the finding filter in the address', () => {
 });
 
 describe('the check descriptions', () => {
-  it('agree with the severity the scanner gives each check in the sample data', () => {
+  it('list every severity the scanner gives each check in the sample data', () => {
     for (const { detector, severity } of sampleResult.findings) {
-      expect(detectorSeverity[detector]).toBe(severity);
+      expect(detectorSeverities[detector]).toContain(severity);
     }
   });
 });

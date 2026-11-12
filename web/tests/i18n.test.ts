@@ -87,8 +87,9 @@ const samples: Record<string, Sample[]> = {
   'workflows.shown': [{ args: [7, 9], shows: ['7', '9'] }],
   'workflows.id': [{ args: ['ID'], shows: ['ID'] }],
   'checks.raises': [
-    { args: ['critical'], shows: [] },
-    { args: ['warning'], shows: [] },
+    { args: [['critical']], shows: [] },
+    { args: [['warning']], shows: [] },
+    { args: [['critical', 'warning']], shows: [] },
   ],
   'checks.inScan': [{ args: [7], shows: ['7'] }],
   'setup.connectedTo': [
