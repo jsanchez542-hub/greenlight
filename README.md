@@ -72,7 +72,7 @@ The dashboard and the command line speak English and Spanish; see [Language](#la
 
 | Check | Question it answers |
 | --- | --- |
-| Silent error | Did a step fail inside a run that reported success? |
+| Silent error | Did a step, or a tool of an AI agent, fail inside a run that reported success? |
 | Duration drift | Is this workflow suddenly much slower than it used to be? |
 | Silence | Has a scheduled workflow stopped running without being switched off? |
 | Frequency drop | Is it still running, but far less often than before? |
@@ -167,9 +167,10 @@ npm run watch
 ```
 
 Scans on a schedule and reports only what changed. A finding is announced once when it
-appears and once when it has stayed away for two scans in a row, so a borderline case that
-flickers does not produce an alert every few minutes. What was already reported is kept in a
-small file (`.greenlight-state.json`), so restarting does not repeat old alerts.
+appears, once more if it goes from a warning to critical, and once when it has stayed away for
+two scans in a row, so a borderline case that flickers does not produce an alert every few
+minutes. What was already reported is kept in a small file (`.greenlight-state.json`), so
+restarting does not repeat old alerts.
 
 If the scan itself cannot run three times in a row, which usually means the instance is down
 or the key was revoked, it says so, because a watcher that fails silently is the problem this
@@ -340,6 +341,14 @@ trigger and a broken one look identical from the outside.
 paused on purpose kept its old failed runs in history and was reported as critical
 indefinitely. Silent errors are only judged for active workflows.
 
+**A tool of an agent is judged by how often it fails.** When a tool of an AI agent fails, n8n
+hands the error to the agent and lets the run go on, so the run ends as a success without anyone
+having asked for that. GreenLight reads the run of every tool. One that failed is a warning,
+because an agent can often do its job without it, and it is critical when it failed in every
+execution that was inspected and at least three were. A tool that works and answers with a
+document of its own that has a field called `error` did not fail: only the error that n8n itself
+writes counts.
+
 **Detection is deterministic.** Every finding is a comparison between numbers, which is
 why each one can be covered by a test and reproduced from the evidence printed beside it.
 
@@ -351,6 +360,13 @@ Detail inspection is sampled, not exhaustive, because that endpoint is expensive
 node produced and not what the rest of the workflow does with it, so an error that a later step
 handles on purpose, such as one routed through the error output of a node, is still reported.
 
+The failure of a tool of an agent is recognised in two ways: the run of the tool ended in error,
+or its output is the error n8n writes for a step that was told to continue. A tool that puts its
+error into its output as plain text and still reports a successful run cannot be told from one
+that answered with a document, so it is not reported. This was checked on n8n 2.43.7 and 2.45.7
+with tools that call a service and tools that call another workflow. A node written by someone
+else may keep its failure in another way.
+
 The scan reads four workflows at a time by default (`GREENLIGHT_CONCURRENCY`), so there are never
 more than four requests in flight against your instance. On an invented instance of 500 workflows
 where each request takes about 31 ms, a scan took 23 seconds, against 93 seconds reading one
@@ -359,7 +375,7 @@ pace and may slow down if it is asked for more at once, so lower the setting if 
 proxy in front of it limits requests. `npm run benchmark` repeats the measurement.
 
 The CI scans a real n8n of versions 2.45.7 and 3.0.1 on every change to the scanner, with workflows
-that fail in known ways, and checks that the scan reports exactly what was planted
+that fail in known ways, agents among them, and checks that the scan reports exactly what was planted
 ([e2e/README.md](e2e/README.md)). The checks that depend on time (drift, silence and frequency drop)
 are covered by tests with invented histories, because a new instance has no history to judge. Other
 versions that offer the same public API should work, but they are not tested.

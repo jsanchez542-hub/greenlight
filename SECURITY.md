@@ -52,6 +52,19 @@ think the impact is. It will be answered as soon as possible.
   pinned to a commit, `npm audit` runs on production dependencies at every change, and Dependabot
   proposes updates.
 
+## What your instance says is shown as text
+
+The names of workflows and nodes are written by whoever can edit a workflow, and GreenLight shows
+them to you. It never lets them be anything but text.
+
+- **In the terminal, the log and the alerts.** A control character in a name is written out as the
+  escape it stands for, such as `\x1B`, so a name cannot move the cursor, wipe a line or turn
+  round the reading order of what follows.
+- **In the dashboard.** A name is never read as markup or as part of an address, and it is set
+  apart from the text around it.
+- **In `--json` and in the lists of an alert.** The names are unchanged, because there they are
+  data, and the program that shows them is the one to decide how.
+
 ## The package on npm
 
 - **It has no dependencies and runs nothing when it is installed.** The package ships without

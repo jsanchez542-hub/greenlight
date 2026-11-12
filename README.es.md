@@ -70,7 +70,7 @@ El panel y la línea de comandos hablan inglés y español; consulta [Idioma](#i
 
 | Comprobación | Pregunta que responde |
 | --- | --- |
-| Error silencioso | ¿Falló un paso dentro de una ejecución que informó de éxito? |
+| Error silencioso | ¿Falló un paso, o una herramienta de un agente de IA, dentro de una ejecución que informó de éxito? |
 | Ralentización | ¿Este workflow es de repente mucho más lento que antes? |
 | Silencio | ¿Un workflow programado dejó de ejecutarse sin que nadie lo desactivara? |
 | Caída de frecuencia | ¿Sigue ejecutándose, pero con mucha menos frecuencia que antes? |
@@ -170,9 +170,10 @@ npm run watch
 ```
 
 Analiza cada cierto tiempo y comunica solo lo que cambió. Un hallazgo se anuncia una vez cuando
-aparece y otra cuando lleva dos análisis seguidos sin aparecer, de modo que un caso límite que
-parpadea no produzca una alerta cada pocos minutos. Lo que ya se comunicó se guarda en un archivo
-pequeño (`.greenlight-state.json`), así que reiniciar no repite alertas antiguas.
+aparece, otra si pasa de advertencia a crítico y otra cuando lleva dos análisis seguidos sin
+aparecer, de modo que un caso límite que parpadea no produzca una alerta cada pocos minutos. Lo que
+ya se comunicó se guarda en un archivo pequeño (`.greenlight-state.json`), así que reiniciar no repite
+alertas antiguas.
 
 Si el propio análisis no puede ejecutarse tres veces seguidas, lo que suele indicar que la instancia
 está caída o que la clave se revocó, lo dice, porque un vigilante que falla en silencio es justo el
@@ -351,6 +352,14 @@ vistos desde fuera.
 propósito conservaba en el historial sus antiguas ejecuciones fallidas y se detectaba como crítico
 indefinidamente. Los errores silenciosos solo se juzgan en los workflows activos.
 
+**Una herramienta de un agente se juzga por las veces que falla.** Cuando falla una herramienta de un
+agente de IA, n8n le pasa el error al agente y deja que la ejecución siga, así que termina como
+correcta sin que nadie lo haya pedido. GreenLight lee la ejecución de cada herramienta. La que falló
+es una advertencia, porque un agente a menudo puede hacer su trabajo sin ella, y es crítica cuando
+falló en todas las ejecuciones revisadas y se revisaron al menos tres. Una herramienta que funciona y
+responde con un documento propio que tiene un campo llamado `error` no falló: solo cuenta el error
+que escribe el propio n8n.
+
 **La detección es determinista.** Cada hallazgo es una comparación entre números, y por eso se puede
 cubrir con una prueba y reproducir a partir de la evidencia impresa a su lado.
 
@@ -363,6 +372,13 @@ es costoso. Lee lo que produjo cada nodo y no lo que hace el resto del workflow 
 error que un paso posterior gestiona a propósito, como el que sale por la salida de error de un nodo,
 también se comunica.
 
+El fallo de una herramienta de un agente se reconoce de dos formas: la ejecución de la herramienta
+terminó en error, o su salida es el error que n8n escribe cuando a un paso se le pidió continuar. Una
+herramienta que pone su error en la salida como texto y aun así informa de una ejecución correcta no
+se distingue de una que respondió con un documento, así que no se comunica. Se comprobó en n8n 2.43.7
+y 2.45.7 con herramientas que llaman a un servicio y con herramientas que llaman a otro workflow. Un
+nodo escrito por otra persona puede guardar su fallo de otra manera.
+
 El análisis lee cuatro workflows a la vez por defecto (`GREENLIGHT_CONCURRENCY`), así que nunca hay
 más de cuatro peticiones en curso contra tu instancia. En una instancia inventada de 500 workflows
 donde cada petición tarda unos 31 ms, el análisis tardó 23 segundos, frente a 93 leyendo los
@@ -371,11 +387,11 @@ responde a su ritmo y puede ir más lenta si se le piden más cosas a la vez, as
 ocurre, o si un proxy delante de ella limita las peticiones. `npm run benchmark` repite la medición.
 
 La CI analiza un n8n real de las versiones 2.45.7 y 3.0.1 en cada cambio del analizador, con workflows
-que fallan de formas conocidas, y comprueba que el análisis comunica exactamente lo que se plantó
-([e2e/README.md](e2e/README.md)). Las comprobaciones que dependen del tiempo (deriva, silencio y caída
-de frecuencia) las cubren pruebas con historiales inventados, porque una instancia nueva no tiene
-historial que juzgar. Otras versiones que ofrezcan la misma API pública deberían funcionar, pero no
-están probadas.
+que fallan de formas conocidas, agentes entre ellos, y comprueba que el análisis comunica exactamente
+lo que se plantó ([e2e/README.md](e2e/README.md)). Las comprobaciones que dependen del tiempo
+(ralentización, silencio y caída de frecuencia) las cubren pruebas con historiales inventados, porque
+una instancia nueva no tiene historial que juzgar. Otras versiones que ofrezcan la misma API pública
+deberían funcionar, pero no están probadas.
 
 ## Versiones y actualizaciones
 
