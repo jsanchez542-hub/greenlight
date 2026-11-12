@@ -72,6 +72,19 @@ describe('detectSilentErrors', () => {
     expect(findings[0]?.evidence['node']).toBe('Get Unread Replies');
   });
 
+  it('says in how many of the executions it looked at the node failed', () => {
+    const failing = detailWithNodeError('Send receipt', 'Account Restricted');
+    const sentence = (details: ExecutionDetail[]) =>
+      detectSilentErrors(input({ executionDetails: details }))[0]?.summary;
+
+    expect(sentence([failing, failing])).toBe(
+      '"Send receipt" emitted an error in 2 of the last 2 successful executions. The workflow reports success while this step fails.',
+    );
+    expect(sentence([failing])).toBe(
+      '"Send receipt" emitted an error in the last successful execution. The workflow reports success while this step fails.',
+    );
+  });
+
   it('ignores executions n8n already reported as failed', () => {
     const failed = { ...detailWithNodeError('Send Email', 'boom'), status: 'error' as const };
 

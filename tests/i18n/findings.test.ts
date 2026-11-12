@@ -13,6 +13,13 @@ const silentError: Finding = {
   summary: 'english',
   evidence: { node: 'Send 1.5 receipt', executionsWithError: 3, executionsInspected: 5 },
 };
+const failingTool: Finding = {
+  ...base,
+  detector: 'silent-error',
+  severity: 'warning',
+  summary: 'english',
+  evidence: { node: 'Check stock', agent: 'Support agent', executionsWithError: 2, executionsInspected: 5 },
+};
 const drift: Finding = {
   ...base,
   detector: 'duration-drift',
@@ -50,10 +57,28 @@ describe('describeFinding', () => {
     expect(describeFinding(drop, 'es')).toContain('Se ejecutó 1 vez en las últimas 24 h, cuando se esperaban unas 24');
   });
 
+  it('tells a failing tool of an agent apart from a failing step', () => {
+    expect(describeFinding(failingTool, 'es')).toBe(
+      'La herramienta “Check stock” falló en 2 de las últimas 5 ejecuciones correctas. El agente que la llamó recibió el error y el workflow indica que todo fue bien.',
+    );
+  });
+
+  it('reads naturally when a single execution was looked at', () => {
+    const once = { executionsWithError: 1, executionsInspected: 1 };
+
+    expect(describeFinding({ ...silentError, evidence: { node: 'Send receipt', ...once } }, 'es')).toBe(
+      '“Send receipt” devolvió un error en la última ejecución correcta. El workflow indica que todo fue bien mientras este paso falla.',
+    );
+    expect(describeFinding({ ...failingTool, evidence: { ...failingTool.evidence, ...once } }, 'es')).toBe(
+      'La herramienta “Check stock” falló en la última ejecución correcta. El agente que la llamó recibió el error y el workflow indica que todo fue bien.',
+    );
+  });
+
   it('never invents a sentence when the evidence is missing: it keeps the original', () => {
-    for (const finding of [silentError, drift, silence, drop]) {
+    for (const finding of [silentError, failingTool, drift, silence, drop]) {
       expect(describeFinding({ ...finding, evidence: {} }, 'es')).toBe('english');
     }
+    expect(describeFinding({ ...failingTool, evidence: { agent: 'Support agent' } }, 'es')).toBe('english');
   });
 });
 
@@ -70,6 +95,8 @@ describe('evidence', () => {
   it('shows an unknown key as it is', () => {
     expect(evidenceLabel('somethingNew', 'es')).toBe('somethingNew');
     expect(evidenceLabel('node', 'es')).toBe('Nodo');
+    expect(evidenceLabel('agent', 'es')).toBe('Agente');
+    expect(evidenceLabel('agent', 'en')).toBe('Agent');
     expect(evidenceLabel('constructor', 'es')).toBe('constructor');
     expect(evidenceLabel('toString', 'en')).toBe('toString');
   });

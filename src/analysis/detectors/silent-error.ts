@@ -45,13 +45,19 @@ function mostOftenFirst(tally: Map<string, number>): Array<[string, number]> {
   return [...tally].sort((a, b) => b[1] - a[1]);
 }
 
+function howOften(failures: number, inspected: number): string {
+  return inspected === 1
+    ? 'the last successful execution'
+    : `${failures} of the last ${inspected} successful executions`;
+}
+
 function failingStep(workflow: Workflow, nodeName: string, failures: number, inspected: number): Finding {
   return {
     workflowId: workflow.id,
     workflowName: workflow.name,
     detector: 'silent-error',
     severity: 'critical',
-    summary: `"${nodeName}" emitted an error in ${failures} of the last ${inspected} successful executions. The workflow reports success while this step fails.`,
+    summary: `"${nodeName}" emitted an error in ${howOften(failures, inspected)}. The workflow reports success while this step fails.`,
     evidence: {
       node: nodeName,
       executionsWithError: failures,
@@ -73,7 +79,7 @@ function failingTool(
     workflowName: workflow.name,
     detector: 'silent-error',
     severity: everyTime ? 'critical' : 'warning',
-    summary: `The tool "${nodeName}" failed in ${failures} of the last ${inspected} successful executions. The agent that called it received the error and the workflow reports success.`,
+    summary: `The tool "${nodeName}" failed in ${howOften(failures, inspected)}. The agent that called it received the error and the workflow reports success.`,
     evidence: {
       node: nodeName,
       agent: agents.join(', '),

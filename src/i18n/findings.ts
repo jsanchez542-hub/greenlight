@@ -12,6 +12,7 @@ type Evidence = Finding['evidence'];
 const evidenceLabels: Record<Lang, Record<string, string>> = {
   en: {
     node: 'Node',
+    agent: 'Agent',
     executionsWithError: 'Executions with an error',
     executionsInspected: 'Executions inspected',
     baselineMedian: 'Usual median time',
@@ -30,6 +31,7 @@ const evidenceLabels: Record<Lang, Record<string, string>> = {
   },
   es: {
     node: 'Nodo',
+    agent: 'Agente',
     executionsWithError: 'Ejecuciones con error',
     executionsInspected: 'Ejecuciones revisadas',
     baselineMedian: 'Tiempo mediano habitual',
@@ -92,9 +94,14 @@ const spanish: Record<DetectorName, (finding: Finding) => string | null> = {
     if (node === null || failed === null || inspected === null) {
       return null;
     }
-    const subject =
-      inspected === 1 ? 'la última ejecución correcta' : `las últimas ${inspected} ejecuciones correctas`;
-    return `“${node}” devolvió un error en ${failed} de ${subject}. El workflow indica que todo fue bien mientras este paso falla.`;
+    const howOften =
+      inspected === 1
+        ? 'la última ejecución correcta'
+        : `${failed} de las últimas ${inspected} ejecuciones correctas`;
+    // Only the finding about a tool of an agent names an agent.
+    return text(evidence, 'agent') === null
+      ? `“${node}” devolvió un error en ${howOften}. El workflow indica que todo fue bien mientras este paso falla.`
+      : `La herramienta “${node}” falló en ${howOften}. El agente que la llamó recibió el error y el workflow indica que todo fue bien.`;
   },
   'duration-drift': ({ evidence }) => {
     const before = text(evidence, 'baselineMedian');

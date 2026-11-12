@@ -89,10 +89,20 @@ describe('a tool of an agent that fails while the execution reports success', ()
         detector: 'silent-error',
         severity: 'warning',
         summary:
-          'The tool "Check stock" failed in 1 of the last 1 successful executions. The agent that called it received the error and the workflow reports success.',
+          'The tool "Check stock" failed in the last successful execution. The agent that called it received the error and the workflow reports success.',
         evidence: { node: TOOL, agent: AGENT, executionsWithError: 1, executionsInspected: 1 },
       },
     ]);
+  });
+
+  it('says in how many of the executions it looked at the tool failed', () => {
+    const findings = detectSilentErrors(
+      input({ executionDetails: [agentCalling(failed), agentCalling(worked), agentCalling(failed)] }),
+    );
+
+    expect(findings[0]?.summary).toBe(
+      'The tool "Check stock" failed in 2 of the last 3 successful executions. The agent that called it received the error and the workflow reports success.',
+    );
   });
 
   it('is reported when it was told to continue and only its output says that it failed', () => {
