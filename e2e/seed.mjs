@@ -128,22 +128,35 @@ async function callWebhook(baseUrl, path) {
 }
 
 /**
+ * The pretend model as the credential a model node asks for. The key is not one: nothing checks it.
+ * @returns {Promise<{ id: string, name: string }>}
+ */
+export async function createModelCredential(baseUrl, adminKey, name, url) {
+  const created = await api(baseUrl, adminKey)('/credentials', {
+    method: 'POST',
+    body: { name, type: 'openAiApi', data: { apiKey: 'not-a-real-key', url, organizationId: '', header: false } },
+  });
+  return { id: created.id, name: created.name };
+}
+
+/**
  * Creates every fixture, switches it on, calls it as many times as it asks for and waits until
  * n8n has recorded all those runs.
+ * @param {Array<{ key: string, calls: number, workflow: object, expect: object }>} [list]
  * @returns {Promise<Array<{ key: string, id: string, name: string, calls: number, expect: object }>>}
  */
-export async function seedWorkflows(baseUrl, adminKey) {
+export async function seedWorkflows(baseUrl, adminKey, list = fixtures) {
   const call = api(baseUrl, adminKey);
   const seeded = [];
 
-  for (const fixture of fixtures) {
+  for (const fixture of list) {
     const created = await call('/workflows', { method: 'POST', body: fixture.workflow });
     await call(`/workflows/${created.id}/activate`, { method: 'POST' });
     seeded.push({ key: fixture.key, id: created.id, name: fixture.workflow.name, calls: fixture.calls, expect: fixture.expect });
   }
 
   for (const workflow of seeded) {
-    const path = fixtures.find((fixture) => fixture.key === workflow.key).workflow.nodes[0].parameters.path;
+    const path = list.find((fixture) => fixture.key === workflow.key).workflow.nodes[0].parameters.path;
     for (let index = 0; index < workflow.calls; index += 1) {
       await callWebhook(baseUrl, path);
     }

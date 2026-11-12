@@ -13,8 +13,10 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { spawnCommand } from '../scripts/spawn.mjs';
+import { agentFixtures, calledWorkflow, fixtures } from './fixtures.mjs';
 import { assertThrowawayInstance } from './guard.mjs';
-import { createApiKey, createOwner, readVersion, seedWorkflows, waitUntilReady } from './seed.mjs';
+import { startPretendModel } from './model.mjs';
+import { createApiKey, createModelCredential, createOwner, readVersion, seedWorkflows, waitUntilReady } from './seed.mjs';
 
 // What a scan needs from a key, and nothing more.
 const SCAN_SCOPES = ['workflow:list', 'workflow:read', 'execution:list', 'execution:read'];
@@ -61,6 +63,7 @@ function note(name, ok, detail = '') {
 }
 
 const project = mkdtempSync(join(tmpdir(), 'greenlight-e2e-'));
+let pretend;
 
 try {
   writeFileSync(join(project, 'package.json'), '{ "name": "e2e", "version": "0.0.0", "private": true }\n');
@@ -76,7 +79,17 @@ try {
   }
 
   const admin = await createApiKey(baseUrl, owner, { label: 'seeding' });
-  const seeded = await seedWorkflows(baseUrl, admin.key);
+
+  // The agents need a model to talk to, a workflow to call and credentials that point at the
+  // model, and all three have to exist before the agents are written.
+  pretend = await startPretendModel();
+  const [called] = await seedWorkflows(baseUrl, admin.key, [calledWorkflow]);
+  const credentials = {
+    working: await createModelCredential(baseUrl, admin.key, 'Pretend model', `${pretend.url}/v1`),
+    down: await createModelCredential(baseUrl, admin.key, 'Pretend model that is down', `${pretend.url}/down/v1`),
+  };
+  const agents = agentFixtures({ pretend: pretend.url, credentials, calledWorkflowId: called.id });
+  const seeded = [called, ...(await seedWorkflows(baseUrl, admin.key, [...fixtures, ...agents]))];
   const reader = await createApiKey(baseUrl, owner, { label: 'greenlight', only: (scope) => SCAN_SCOPES.includes(scope) });
   note('a key with only the four scopes a scan needs exists', reader.scopes.length === SCAN_SCOPES.length, reader.scopes.join(', '));
 
@@ -120,6 +133,24 @@ try {
     JSON.stringify(first.data?.resultData?.runData ?? null)?.slice(0, 300),
   );
 
+  const agent = await client.getWorkflow(byKey.agentToolDown.id);
+  note(
+    'a workflow with an agent comes with the connection that says which node is its tool',
+    agent.connections?.['Check stock']?.ai_tool?.[0]?.[0]?.node === 'Agent',
+    JSON.stringify(agent.connections),
+  );
+
+  const agentRuns = await client.listExecutions({ workflowId: byKey.agentToolDown.id, limit: 200 });
+  const agentRun = await client.getExecution(agentRuns[0].id);
+  const toolRun = agentRun.data?.resultData?.runData?.['Check stock']?.[0];
+  note(
+    'a run of that agent ends as a success and keeps the failure of the tool',
+    agentRuns.length === byKey.agentToolDown.calls &&
+      agentRuns.every((execution) => execution.status === 'success') &&
+      (toolRun?.executionStatus === 'error' || toolRun?.error !== undefined),
+    JSON.stringify(toolRun ?? null)?.slice(0, 300),
+  );
+
   // The program as a person runs it.
   const scanned = await run('npx', ['--no-install', 'greenlight-n8n', '--json'], {
     cwd: project,
@@ -149,14 +180,18 @@ try {
   for (const workflow of expectedFindings) {
     const finding = findings.find((item) => item.workflowId === workflow.id);
     note(
-      `${workflow.name}: a ${workflow.expect.finding.severity} ${workflow.expect.finding.detector} on ${workflow.expect.finding.node}`,
-      finding?.detector === workflow.expect.finding.detector && finding?.severity === workflow.expect.finding.severity && finding?.evidence?.node === workflow.expect.finding.node,
+      `${workflow.name}: a ${workflow.expect.finding.severity} ${workflow.expect.finding.detector} on ${workflow.expect.finding.node}${workflow.expect.finding.agent === undefined ? '' : `, a tool of ${workflow.expect.finding.agent}`}`,
+      finding?.detector === workflow.expect.finding.detector &&
+        finding?.severity === workflow.expect.finding.severity &&
+        finding?.evidence?.node === workflow.expect.finding.node &&
+        finding?.evidence?.agent === workflow.expect.finding.agent,
       JSON.stringify(finding),
     );
   }
 } catch (error) {
   note('the check ran to the end', false, error?.stack ?? error);
 } finally {
+  await pretend?.close();
   rmSync(project, { recursive: true, force: true });
 }
 

@@ -56,11 +56,14 @@ jobs:
         env:
           OUT: ${{ runner.temp }}/package
         run: node scripts/check-package.mjs --out "$OUT"
+      # The agents of the test talk to a pretend model that the test starts on this runner, so
+      # n8n shares the network of the runner to reach it, and is told to listen on 127.0.0.1 only.
       - name: Start n8n
         env:
           IMAGE: ${{ matrix.image }}
         run: |
-          docker run --detach --name n8n --publish 127.0.0.1:5678:5678 \
+          docker run --detach --name n8n --network host \
+            --env N8N_LISTEN_ADDRESS=127.0.0.1 \
             --env N8N_DIAGNOSTICS_ENABLED=false \
             --env N8N_VERSION_NOTIFICATIONS_ENABLED=false \
             --env N8N_TEMPLATES_ENABLED=false \
