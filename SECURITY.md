@@ -64,14 +64,10 @@ think the impact is. It will be answered as soon as possible.
   file on Linux and on Windows and uses it, and publishes the file only if it is unchanged. The
   steps are in [docs/releasing.md](docs/releasing.md).
 
-## Known advisories in development tooling
+## Development tooling
 
-`npm audit` in `web/` reports moderate advisories in the lint tooling. All of them arrive through
-ESLint and its plugins by way of `minimatch` (GHSA-g3hv-75wg-m249, denial of service when matching
-crafted patterns). That tooling only reads this repository's own files while linting, and nothing of
-it ships or runs for whoever uses GreenLight. The fix that npm offers is a downgrade, and moving to a
-newer ESLint has to wait until `eslint-config-next` supports ESLint 10, so Dependabot is told not to
-propose that major version. ESLint 9, which its maintainers no longer support, stays until then.
-Everything the scanner and the dashboard run is clean: `npm audit --omit=dev` reports no
-vulnerabilities in either project, and the root project reports none at all, development tools
-included.
+`npm audit` reports no vulnerabilities in either project, development tools included. The lint
+tooling in `web/` only reads this repository's own files, and nothing of it ships or runs for
+whoever uses GreenLight. Moving to a newer ESLint has to wait until `eslint-config-next` supports
+ESLint 10, so Dependabot is told not to propose that major version. ESLint 9, which its maintainers
+no longer support, stays until then.

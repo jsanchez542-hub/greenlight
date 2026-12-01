@@ -133,9 +133,8 @@ stays out of the repository: no captures, JSON, logs or test data taken from a r
 
 ### Dependencies
 
-`npm audit --omit=dev` reports no vulnerabilities in what runs. `npm audit` also lists
-advisories that only concern development, through `eslint-config-next`, which does not ship in the
-dashboard.
+`npm audit --omit=dev` reports no vulnerabilities in what runs, and `npm audit` finds none in the
+development tools either.
 
 ## Routes
 
