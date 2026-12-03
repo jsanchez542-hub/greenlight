@@ -129,3 +129,173 @@ export const fixtures = [
     expect: { health: 'no-runs', trigger: 'event', finding: null },
   },
 ];
+
+// Agents. Each has a model and one tool, and n8n lets it go on when the tool fails, so the run
+// ends as a success whatever the tool did.
+
+const agentNode = (onError) => ({
+  id: 'agent',
+  name: 'Agent',
+  type: '@n8n/n8n-nodes-langchain.agent',
+  typeVersion: 3,
+  position: [260, 0],
+  ...(onError === undefined ? {} : { onError }),
+  parameters: { promptType: 'define', text: 'Use the tool and tell me what it says.', options: {} },
+});
+
+// Version 1.2 asks the model the way the pretend one answers, and no retries keeps a model that
+// is down from holding the test up.
+const modelNode = (credential) => ({
+  id: 'model',
+  name: 'Model',
+  type: '@n8n/n8n-nodes-langchain.lmChatOpenAi',
+  typeVersion: 1.2,
+  position: [160, 220],
+  parameters: { model: { __rl: true, mode: 'id', value: 'pretend' }, options: { maxRetries: 0 } },
+  credentials: { openAiApi: credential },
+});
+
+const requestTool = (name, url) => ({
+  id: 'tool',
+  name,
+  type: 'n8n-nodes-base.httpRequestTool',
+  typeVersion: 4.2,
+  position: [360, 220],
+  parameters: { method: 'GET', url, authentication: 'none', options: {} },
+});
+
+const workflowTool = (name, workflowId) => ({
+  id: 'tool',
+  name,
+  type: '@n8n/n8n-nodes-langchain.toolWorkflow',
+  typeVersion: 2.2,
+  position: [360, 220],
+  parameters: {
+    description: 'Looks up an order.',
+    source: 'database',
+    workflowId: { __rl: true, mode: 'id', value: workflowId },
+    workflowInputs: { mappingMode: 'defineBelow', value: {}, matchingColumns: [], schema: [], attemptToConvertTypes: false, convertFieldsToString: false },
+  },
+});
+
+function agentWorkflow(name, path, { credential, tool, onError }) {
+  const trigger = webhook(path);
+  const agent = agentNode(onError);
+  const model = modelNode(credential);
+  return {
+    name,
+    nodes: [trigger, agent, model, tool],
+    connections: {
+      ...connect(trigger, [[agent]]),
+      [model.name]: { ai_languageModel: [[{ node: agent.name, type: 'ai_languageModel', index: 0 }]] },
+      [tool.name]: { ai_tool: [[{ node: agent.name, type: 'ai_tool', index: 0 }]] },
+    },
+    settings,
+  };
+}
+
+const calledTrigger = {
+  id: 'called',
+  name: 'When an agent calls it',
+  type: 'n8n-nodes-base.executeWorkflowTrigger',
+  typeVersion: 1.1,
+  position: [0, 0],
+  parameters: { inputSource: 'passthrough' },
+};
+const calledStep = {
+  id: 'called-step',
+  name: 'Fail on purpose',
+  type: 'n8n-nodes-base.stopAndError',
+  typeVersion: 1,
+  position: [260, 0],
+  parameters: { errorType: 'errorMessage', errorMessage: 'the order could not be looked up' },
+};
+
+/**
+ * A workflow that an agent uses as a tool, and that always fails. n8n reports its own runs as
+ * failed, which is not something to find: what has to be found is the agent that called it and
+ * went on. It has to be on the instance before the agent that names it.
+ */
+export const calledWorkflow = {
+  key: 'calledByAnAgent',
+  calls: 0,
+  workflow: {
+    name: 'E2E workflow that an agent calls',
+    nodes: [calledTrigger, calledStep],
+    connections: connect(calledTrigger, [[calledStep]]),
+    settings,
+  },
+  expect: { health: 'healthy', trigger: 'event', finding: null },
+};
+
+/**
+ * The agents can only be written once the instance holds what they point to.
+ *
+ * @param {{ pretend: string, credentials: { working: { id: string, name: string }, down: { id: string, name: string } }, calledWorkflowId: string }} instance
+ *   `pretend` is the address of the pretend model, which also serves what the tools call.
+ */
+export function agentFixtures({ pretend, credentials, calledWorkflowId }) {
+  const working = credentials.working;
+  const toolFinding = (severity, node) => ({ detector: 'silent-error', severity, node, agent: 'Agent' });
+
+  return [
+    {
+      key: 'agentToolDown',
+      calls: 6,
+      workflow: agentWorkflow('E2E agent, its tool always fails', 'greenlight-e2e-agent-tool-down', {
+        credential: working,
+        tool: requestTool('Check stock', `${pretend}/tool/fail`),
+      }),
+      expect: { health: 'critical', trigger: 'event', finding: toolFinding('critical', 'Check stock') },
+    },
+    {
+      key: 'agentToolFlaky',
+      calls: 6,
+      workflow: agentWorkflow('E2E agent, its tool fails every other time', 'greenlight-e2e-agent-tool-flaky', {
+        credential: working,
+        tool: requestTool('Check price', `${pretend}/tool/flaky`),
+      }),
+      expect: { health: 'warning', trigger: 'event', finding: toolFinding('warning', 'Check price') },
+    },
+    {
+      key: 'agentCallsWorkflow',
+      calls: 6,
+      workflow: agentWorkflow('E2E agent, the workflow it calls fails', 'greenlight-e2e-agent-calls-workflow', {
+        credential: working,
+        tool: workflowTool('Look up order', calledWorkflowId),
+      }),
+      expect: { health: 'critical', trigger: 'event', finding: toolFinding('critical', 'Look up order') },
+    },
+    {
+      // The tool works and answers with a document that has an "error" field of its own.
+      key: 'agentToolDocument',
+      calls: 6,
+      workflow: agentWorkflow('E2E agent, its tool answers with an error field', 'greenlight-e2e-agent-tool-document', {
+        credential: working,
+        tool: requestTool('Find record', `${pretend}/tool/document`),
+      }),
+      expect: { health: 'healthy', trigger: 'event', finding: null },
+    },
+    {
+      key: 'agentHealthy',
+      calls: 6,
+      workflow: agentWorkflow('E2E agent, healthy', 'greenlight-e2e-agent-healthy', {
+        credential: working,
+        tool: requestTool('Check status', `${pretend}/tool/ok`),
+      }),
+      expect: { health: 'healthy', trigger: 'event', finding: null },
+    },
+    {
+      // The model is down and the agent is told to continue: the error leaves by the output of
+      // the agent, which is the failing step that was already found before agents were read.
+      key: 'agentModelDown',
+      calls: 6,
+      workflow: agentWorkflow('E2E agent, its model is down', 'greenlight-e2e-agent-model-down', {
+        credential: credentials.down,
+        tool: requestTool('Check status', `${pretend}/tool/ok`),
+        onError: 'continueRegularOutput',
+      }),
+      expect: { health: 'critical', trigger: 'event', finding: { detector: 'silent-error', severity: 'critical', node: 'Agent' } },
+    },
+  ];
+}

@@ -4,6 +4,7 @@ import { defaultAnalysisOptions, type AnalysisOptions, type Finding } from './an
 import { runsOnAClock } from './analysis/trigger.js';
 import { MAX_CONCURRENCY, isValidConcurrency, mapWithLimit } from './concurrency.js';
 import type { N8nClient } from './n8n/client.js';
+import { toolNodesOf } from './n8n/connections.js';
 import type { Execution, ExecutionDetail, Workflow } from './n8n/types.js';
 
 export const SCAN_RESULT_VERSION = 1;
@@ -98,6 +99,7 @@ async function scanWorkflow(
       ...analyseWorkflow({
         workflow,
         runsOnAClock: onAClock,
+        toolNodes: toolNodesOf(detail.connections),
         executions,
         executionDetails,
         now,

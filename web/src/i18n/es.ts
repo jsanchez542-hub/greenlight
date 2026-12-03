@@ -282,7 +282,8 @@ export const es: Messages = {
   checks: {
     title: 'comprobaciones',
     meta: 'qué busca cada comprobación y los valores por defecto que usa',
-    raises: (severity) => (severity === 'critical' ? 'genera críticos' : 'genera advertencias'),
+    raises: (severities) =>
+      `genera ${severities.map((severity) => (severity === 'critical' ? 'críticos' : 'advertencias')).join(' o ')}`,
     inScan: (count) => `${plural(count, 'hallazgo', 'hallazgos')} en este análisis`,
     appliesTo: 'se aplica a',
     question: 'Pregunta',
@@ -291,16 +292,17 @@ export const es: Messages = {
     detectors: {
       'silent-error': {
         label: 'Error silencioso',
-        question: '¿Falló un paso dentro de una ejecución que informó éxito?',
+        question: '¿Falló un paso, o una herramienta de un agente de IA, dentro de una ejecución que informó éxito?',
         appliesTo: 'Workflows activos con una ejecución correcta reciente',
         method:
-          'Abre una muestra de las ejecuciones correctas más recientes y lee la salida de cada nodo. Si un nodo emite un error como si fuera un dato normal, se señala aunque la ejecución haya terminado en verde. Suele ocurrir cuando un paso tiene activada la opción de continuar si falla. Un workflow desactivado no se revisa, porque su historial puede contener fallos antiguos sobre los que nadie necesita actuar.',
+          'Abre una muestra de las ejecuciones correctas más recientes y lee la salida de cada nodo. Si un nodo emite un error como si fuera un dato normal, se señala aunque la ejecución haya terminado en verde. Suele ocurrir cuando un paso tiene activada la opción de continuar si falla. También lee las herramientas de los agentes de IA: n8n le pasa al agente el error de la herramienta y deja que la ejecución siga, así que termina en verde sin que nadie lo haya elegido. Un workflow desactivado no se revisa, porque su historial puede contener fallos antiguos sobre los que nadie necesita actuar.',
         thresholds: [
           { name: 'muestra', value: '5 ejecuciones correctas por defecto' },
           { name: 'historial necesario', value: 'ninguno' },
+          { name: 'herramienta de un agente', value: 'advertencia, o crítico si falló en toda una muestra de 3 o más' },
         ],
         review:
-          'Abre el nodo indicado y lee el error que devuelve. Revisa la credencial o el servicio que hay detrás y decide si el workflow debería detenerse ante ese fallo en lugar de seguir adelante.',
+          'Abre el nodo indicado y lee el error que devuelve. Revisa la credencial o el servicio que hay detrás y decide si el workflow debería detenerse ante ese fallo en lugar de seguir adelante. Si es una herramienta de un agente, lee también lo que respondió el agente en esas ejecuciones: puede que contestara sin el dato que necesitaba.',
       },
       'duration-drift': {
         label: 'Ralentización',

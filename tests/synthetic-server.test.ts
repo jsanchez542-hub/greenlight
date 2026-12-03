@@ -35,6 +35,31 @@ describe('the invented instance served over http', () => {
     expect((await fetch(`${url}/api/v1/workflows/nope`, asReader)).status).toBe(404);
   });
 
+  it('serves an agent the way n8n keeps one: its tool in the connections, and the run of the tool in the execution', async () => {
+    interface ToolRun {
+      executionStatus: string;
+      data: { ai_tool: Array<Array<{ json: unknown }>> };
+    }
+    const { url } = await start();
+    const read = async <T>(path: string): Promise<T> => (await (await fetch(`${url}${path}`, asReader)).json()) as T;
+
+    const workflow = await read<{ connections: Record<string, { ai_tool?: Array<Array<{ node: string }>> }> }>(
+      '/api/v1/workflows/tickets',
+    );
+    const { data: runs } = await read<{ data: Array<{ id: string; status: string }> }>(
+      '/api/v1/executions?workflowId=tickets',
+    );
+    const latest = await read<{ data: { resultData: { runData: Record<string, ToolRun[]> } } }>(
+      `/api/v1/executions/${runs[0]?.id}`,
+    );
+    const toolRun = latest.data.resultData.runData['Look up customer']?.[0];
+
+    expect(workflow.connections['Look up customer']?.ai_tool?.[0]?.[0]?.node).toBe('Triage agent');
+    expect(runs[0]?.status).toBe('success');
+    expect(toolRun?.executionStatus).toBe('error');
+    expect(toolRun?.data.ai_tool[0]?.[0]?.json).toEqual({ error: 'The service was not able to process your request' });
+  });
+
   it('refuses a request without the key', async () => {
     const { url } = await start();
 

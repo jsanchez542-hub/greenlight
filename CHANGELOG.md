@@ -5,6 +5,32 @@ and the project follows [semantic versioning](https://semver.org); the README sa
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-03
+
+Finds the tools of AI agents that fail inside runs that report success, so a scan that ended with 0
+on 1.1 can end with 1.
+
+### Added
+
+- The silent error check reads the tools of AI agents. When a tool fails, n8n hands the error to
+  the agent and lets the run go on, so the run ends as a success, and until now nothing was
+  reported. A tool that failed is a finding that names the tool and carries the agent it works for:
+  a warning, and critical when the tool failed in every execution that was inspected and at least
+  three were. A tool that answers with a document of its own that has a field called `error` is
+  left alone. The test against a real n8n covers it with six agents and a pretend model.
+
+### Changed
+
+- An instance with agents can have findings that 1.1 did not report, so `scan` and `watch --once`
+  may end with 1 where they ended with 0. What each exit code means has not changed.
+  `GREENLIGHT_NOTIFY_MIN=critical` keeps the alerts to the critical ones.
+- `watch` announces a finding once more when it goes from a warning to critical. Until now a
+  finding was announced when it appeared and never again while it stayed open, which was enough
+  while every check always gave the same severity. The end of a finding is announced whenever the
+  finding itself was. A state file written by an older version is read as it is.
+- A finding from a single inspected execution reads "in the last successful execution" where it
+  read "in 1 of the last 1 successful executions".
+
 ## [1.1.2] - 2026-11-25
 
 A scan now copes with an instance that answers in ways n8n does not, and a name on the instance can

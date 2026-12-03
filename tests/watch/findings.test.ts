@@ -79,6 +79,58 @@ describe('trackFindings', () => {
 
     expect(trackFindings(tracker, [finding()], 2).added).toHaveLength(1);
   });
+
+  describe('when a finding changes how serious it is', () => {
+    const asWarning = finding({ detector: 'silent-error', evidence: { node: 'Check stock' } });
+    const asCritical = finding({ detector: 'silent-error', evidence: { node: 'Check stock' }, severity: 'critical' });
+
+    it('reports it once more when a warning becomes critical', () => {
+      const first = trackFindings({}, [asWarning], 2);
+      const second = trackFindings(first.tracked, [asCritical], 2);
+      const third = trackFindings(second.tracked, [asCritical], 2);
+
+      expect(second.added.map((item) => item.severity)).toEqual(['critical']);
+      expect(third.added).toEqual([]);
+    });
+
+    it('stays quiet when it goes back down, and when it climbs again to where it had been', () => {
+      let tracker = trackFindings({}, [asWarning], 2).tracked;
+      tracker = trackFindings(tracker, [asCritical], 2).tracked;
+      const down = trackFindings(tracker, [asWarning], 2);
+      const upAgain = trackFindings(down.tracked, [asCritical], 2);
+
+      expect(down.added).toEqual([]);
+      expect(Object.values(down.tracked)[0]?.severity).toBe('warning');
+      expect(upAgain.added).toEqual([]);
+    });
+
+    it('remembers how serious it had been while it is away for a scan', () => {
+      let tracker = trackFindings({}, [asCritical], 2).tracked;
+      tracker = trackFindings(tracker, [asWarning], 2).tracked;
+      tracker = trackFindings(tracker, [], 2).tracked;
+
+      expect(trackFindings(tracker, [asCritical], 2).added).toEqual([]);
+    });
+
+    it('takes a finding saved by an older version for one already reported as it was', () => {
+      const key = findingKey(asWarning);
+      const saved = (severity: 'warning' | 'critical') => ({
+        [key]: {
+          key,
+          workflowId: asWarning.workflowId,
+          workflowName: asWarning.workflowName,
+          detector: asWarning.detector,
+          severity,
+          summary: asWarning.summary,
+          missedScans: 0,
+        },
+      });
+
+      expect(trackFindings(saved('warning'), [asWarning], 2).added).toEqual([]);
+      expect(trackFindings(saved('warning'), [asCritical], 2).added).toHaveLength(1);
+      expect(trackFindings(saved('critical'), [asCritical], 2).added).toEqual([]);
+    });
+  });
 });
 
 describe('atLeast', () => {

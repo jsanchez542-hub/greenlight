@@ -150,6 +150,81 @@ describe('runCycle', () => {
     expect(h.alerts[1]?.resolvedFindings).toHaveLength(1);
   });
 
+  describe('with a finding that changes how serious it is', () => {
+    const sometimes: Finding = {
+      workflowId: 'wf-3',
+      workflowName: 'Support desk',
+      detector: 'silent-error',
+      severity: 'warning',
+      summary: 'The tool "Check stock" failed in 2 of the last 5 successful executions.',
+      evidence: { node: 'Check stock', agent: 'Support agent', executionsWithError: 2, executionsInspected: 5 },
+    };
+    const everyTime: Finding = {
+      ...sometimes,
+      severity: 'critical',
+      summary: 'The tool "Check stock" failed in 5 of the last 5 successful executions.',
+      evidence: { ...sometimes.evidence, executionsWithError: 5 },
+    };
+
+    async function cycles(h: Harness, ...scans: ScanResult[]): Promise<void> {
+      for (const scan of scans) {
+        h.next(scan);
+        await runCycle(h.deps);
+      }
+    }
+
+    it('alerts once more when a warning becomes critical, and not when it goes back and forth', async () => {
+      const h = harness();
+
+      await cycles(h, scanOf(sometimes), scanOf(everyTime), scanOf(everyTime), scanOf(sometimes), scanOf(everyTime));
+
+      expect(h.alerts.map((alert) => alert.newFindings.map((item) => item.severity))).toEqual([
+        ['warning'],
+        ['critical'],
+      ]);
+      expect(h.alerts[1]?.newFindings[0]?.summary).toContain('5 of the last 5');
+    });
+
+    it('alerts when a warning it kept to itself reaches the configured severity', async () => {
+      const h = harness({ notifyMinimum: 'critical' });
+
+      await cycles(h, scanOf(sometimes), scanOf(everyTime), scanOf(everyTime));
+
+      expect(h.alerts).toHaveLength(1);
+      expect(h.alerts[0]?.newFindings[0]?.severity).toBe('critical');
+    });
+
+    it('tries again when the alert about a finding that became critical could not be delivered', async () => {
+      const failure = { on: false };
+      const h = harness({}, true, failure);
+
+      await cycles(h, scanOf(sometimes));
+      failure.on = true;
+      await cycles(h, scanOf(everyTime));
+      failure.on = false;
+      await cycles(h, scanOf(everyTime), scanOf(everyTime));
+
+      expect(h.alerts.map((alert) => alert.newFindings[0]?.severity)).toEqual(['warning', 'critical']);
+    });
+
+    it('announces the end of a finding it reported as critical, even if it was a warning when it went away', async () => {
+      const h = harness({ notifyMinimum: 'critical' });
+
+      await cycles(h, scanOf(everyTime), scanOf(sometimes), scanOf(), scanOf());
+
+      expect(h.alerts).toHaveLength(2);
+      expect(h.alerts[1]?.resolvedFindings.map((item) => item.workflowName)).toEqual(['Support desk']);
+    });
+
+    it('says nothing about the end of a warning it never reported', async () => {
+      const h = harness({ notifyMinimum: 'critical' });
+
+      await cycles(h, scanOf(sometimes), scanOf(), scanOf());
+
+      expect(h.alerts).toEqual([]);
+    });
+  });
+
   it('writes the control characters of a name out in its log', async () => {
     const char = (code: number): string => String.fromCharCode(code);
     const forged = { ...critical, workflowName: `Orders${char(0x1b)}[2K${char(0x0d)}RESOLVED everything${char(0x0a)}` };

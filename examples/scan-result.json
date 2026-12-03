@@ -40,6 +40,15 @@
       "health": "warning"
     },
     {
+      "id": "tickets",
+      "name": "Support ticket triage",
+      "active": true,
+      "trigger": "event",
+      "executionsRead": 80,
+      "lastStartedAt": "2026-03-02T09:00:00.000Z",
+      "health": "warning"
+    },
+    {
       "id": "bookings",
       "name": "Booking confirmations",
       "active": true,
@@ -108,15 +117,6 @@
       "active": true,
       "trigger": "schedule",
       "executionsRead": 90,
-      "lastStartedAt": "2026-03-02T09:00:00.000Z",
-      "health": "healthy"
-    },
-    {
-      "id": "tickets",
-      "name": "Support ticket triage",
-      "active": true,
-      "trigger": "event",
-      "executionsRead": 80,
       "lastStartedAt": "2026-03-02T09:00:00.000Z",
       "health": "healthy"
     },
@@ -217,6 +217,19 @@
         "expectedRuns": 24,
         "windowHours": 24,
         "baselineRuns": 168
+      }
+    },
+    {
+      "workflowId": "tickets",
+      "workflowName": "Support ticket triage",
+      "detector": "silent-error",
+      "severity": "warning",
+      "summary": "The tool \"Look up customer\" failed in 2 of the last 5 successful executions. The agent that called it received the error and the workflow reports success.",
+      "evidence": {
+        "node": "Look up customer",
+        "agent": "Triage agent",
+        "executionsWithError": 2,
+        "executionsInspected": 5
       }
     }
   ]

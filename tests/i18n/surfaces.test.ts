@@ -27,6 +27,15 @@ const result: ScanResult = {
   findings: [finding],
 };
 
+const failingTool = {
+  workflowId: 'wf-2',
+  workflowName: 'Support desk',
+  detector: 'silent-error',
+  severity: 'warning',
+  summary: 'English sentence about a tool.',
+  evidence: { node: 'Check stock', agent: 'Support agent', executionsWithError: 2, executionsInspected: 5 },
+} as const;
+
 const json = (body: unknown, status = 200): Response => new Response(JSON.stringify(body), { status });
 
 describe('the report', () => {
@@ -44,6 +53,15 @@ describe('the report', () => {
 
   it('says plainly in Spanish when there is nothing wrong', () => {
     expect(renderReport({ ...result, findings: [] }, false, 'es')).toContain('sin hallazgos');
+  });
+
+  it('tells a failing tool of an agent in Spanish, with the agent among the evidence', () => {
+    const spanish = renderReport({ ...result, findings: [failingTool] }, false, 'es');
+
+    expect(spanish).toContain('ADVERTENCIA');
+    expect(spanish).toContain('La herramienta “Check stock” falló en 2 de las últimas 5');
+    expect(spanish).toMatch(/Agente\s+Support agent/);
+    expect(renderReport({ ...result, findings: [failingTool] }, false)).toMatch(/agent\s+Support agent/);
   });
 
   it('keeps every line of a finding aligned under its heading, in both languages', () => {
@@ -129,6 +147,16 @@ describe('alerts', () => {
     expect(english.lang).toBe('en');
     expect(english.subject).toBe('GreenLight: 1 new critical finding on n8n.example.com');
     expect(english.newFindings[0]?.summary).toBe('English sentence.');
+  });
+
+  it('tell a failing tool of an agent in the language they are asked for', () => {
+    const added = [{ ...failingTool, key: 'wf-2:silent-error:Check stock', missedScans: 0 }];
+    const spanish = buildFindingsAlert({ instance: 'n8n.example.com', scannedAt: result.scannedAt, added, resolved: [], lang: 'es' });
+
+    expect(spanish.subject).toBe('GreenLight: 1 hallazgo nuevo en n8n.example.com');
+    expect(spanish.text).toBe(
+      'ADVERTENCIA Support desk (silent-error)\nLa herramienta “Check stock” falló en 2 de las últimas 5 ejecuciones correctas. El agente que la llamó recibió el error y el workflow indica que todo fue bien.',
+    );
   });
 
   it('fall back to the original sentence when an older state file had no evidence', () => {

@@ -95,8 +95,15 @@ try {
   const detectors = new Set(result?.findings.map((finding) => finding.detector));
   note(
     'it found what each of the four checks is built to find',
-    ['silent-error', 'duration-drift', 'silence', 'frequency-drop'].every((name) => detectors.has(name)) && result.findings.length === 4,
+    ['silent-error', 'duration-drift', 'silence', 'frequency-drop'].every((name) => detectors.has(name)) && result.findings.length === 5,
     [...detectors].join(', '),
+  );
+  note(
+    'it found the tool of an agent that fails now and then, with the agent it works for',
+    result?.findings.some(
+      ({ severity, evidence }) => severity === 'warning' && evidence.node === 'Look up customer' && evidence.agent === 'Triage agent',
+    ) === true,
+    JSON.stringify(result?.findings.map(({ evidence }) => evidence.node)),
   );
   note(
     'it only read: every request was a GET and carried the key',

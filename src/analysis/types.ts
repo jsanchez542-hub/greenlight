@@ -38,6 +38,8 @@ export const defaultAnalysisOptions: AnalysisOptions = {
 export interface DetectorInput {
   workflow: Workflow;
   runsOnAClock: boolean;
+  /** The nodes that work as tools of an agent, each with the agents it works for. */
+  toolNodes: ReadonlyMap<string, readonly string[]>;
   executions: Execution[];
   executionDetails: ExecutionDetail[];
   now: Date;
