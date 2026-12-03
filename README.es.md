@@ -402,6 +402,11 @@ alertas. Las comprobaciones y los ajustes nuevos llegan en versiones menores, la
 versiones de parche, y todo lo que rompiera esa lista espera a la 2.0.0. El aspecto y el funcionamiento
 interno del panel pueden cambiar en cualquier versión menor.
 
+Lo que significa cada código de salida no cambia, pero una comprobación nueva puede encontrar lo que una
+versión anterior no veía, así que, al pasar a una versión menor nueva, un análisis que terminaba con 0
+puede terminar con 1. Con la 1.2.0 pasa cuando una herramienta de un agente de IA falló en alguna de las
+ejecuciones revisadas, porque la 1.1 no miraba las herramientas.
+
 `greenlight --version` te dice qué versión tienes, y `greenlight doctor` también la imprime, de modo que
 aparezca en cada informe de error. Para tener la versión más reciente con npx, escribe
 `npx greenlight-n8n@latest`. Una instalación global se actualiza con

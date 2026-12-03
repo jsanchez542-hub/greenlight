@@ -388,6 +388,11 @@ variables, the exit codes, the `--json` output (`version: 1`) and the alert payl
 settings arrive in minor versions, fixes in patch versions, and anything that would break that list
 waits for 2.0.0. The look and the internals of the dashboard may change in any minor version.
 
+What each exit code means stays the same, but a new check can find what an older version missed, so
+after moving to a new minor version a scan that ended with 0 can end with 1. With 1.2.0 that happens
+when a tool of an AI agent failed in any of the executions that were inspected, because 1.1 did not
+look at tools.
+
 `greenlight --version` tells you which version you have, and `greenlight doctor` prints it too, so it
 is in every bug report. To get the newest version with npx, write `npx greenlight-n8n@latest`. A
 global install is updated with `npm install --global greenlight-n8n@latest`, and a clone with
