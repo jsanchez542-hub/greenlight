@@ -5,6 +5,11 @@ and the project follows [semantic versioning](https://semver.org); the README sa
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-03
+
+Finds the tools of AI agents that fail inside runs that report success, so a scan that ended with 0
+on 1.1 can end with 1.
+
 ### Added
 
 - The silent error check reads the tools of AI agents. When a tool fails, n8n hands the error to
