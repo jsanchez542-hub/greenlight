@@ -96,6 +96,16 @@ describe('the static security headers', () => {
   });
 });
 
+describe('the image optimizer', () => {
+  it('is off, because no page uses it and the server would answer its address to whoever asks', () => {
+    expect(config.images).toEqual({ unoptimized: true });
+  });
+
+  it('leaves behind a page that does not exist, which carries the policy like any other', () => {
+    expect(JSON.stringify(proxyConfig.matcher)).not.toContain('_next/image');
+  });
+});
+
 describe('proxy', () => {
   const response = proxy(new NextRequest('http://localhost:3000/findings'));
   const policy = response.headers.get('content-security-policy') ?? '';

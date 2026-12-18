@@ -12,6 +12,8 @@ const shared: NextConfig = {
   turbopack: { root: repositoryRoot },
   poweredByHeader: false,
   devIndicators: false,
+  // No page uses the image optimizer, and the server would answer its address to whoever asks.
+  images: { unoptimized: true },
 };
 
 /**
@@ -30,7 +32,6 @@ function demoConfig(): NextConfig {
     assetPrefix: basePath,
     trailingSlash: true,
     pageExtensions: ['demo.tsx', 'demo.ts'],
-    images: { unoptimized: true },
     env: { NEXT_PUBLIC_STATIC_DEMO: '1', NEXT_PUBLIC_BASE_PATH: basePath, NEXT_PUBLIC_SITE_ORIGIN: origin },
   };
 }
