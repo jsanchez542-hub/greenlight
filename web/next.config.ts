@@ -14,6 +14,10 @@ const shared: NextConfig = {
   devIndicators: false,
   // No page uses the image optimizer, and the server would answer its address to whoever asks.
   images: { unoptimized: true },
+  // Next would otherwise leave a notes file here each time `npm run dev` starts, and ask npm for
+  // upgrades of itself during a build. Dependabot and npm audit already watch its version.
+  agentRules: false,
+  experimental: { agentUpgrade: false },
 };
 
 /**
