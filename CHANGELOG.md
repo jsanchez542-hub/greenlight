@@ -5,6 +5,13 @@ and the project follows [semantic versioning](https://semver.org); the README sa
 
 ## [Unreleased]
 
+### Fixed
+
+- Building the dashboard no longer sends anything to the makers of Next.js. Next.js reports
+  anonymous data about its use unless it is told not to, so `npm run panel` did that while it built
+  the dashboard, although the README says that the dashboard contacts nothing but your n8n. The
+  setting that Next.js keeps on your computer is not touched.
+
 ## [1.2.0] - 2026-12-03
 
 Finds the tools of AI agents that fail inside runs that report success, so a scan that ended with 0

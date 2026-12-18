@@ -78,7 +78,7 @@ The dashboard shows what an n8n instance holds, so the assets are the **API key*
 | Threat | Defence |
 | --- | --- |
 | Someone on the network opens the page | It listens on `127.0.0.1` only, and any `Host` other than `localhost`, `127.0.0.1` or `[::1]` is refused with 403, which also stops DNS rebinding. Other names go in `GREENLIGHT_ALLOWED_HOSTS`. |
-| The dashboard tells someone you use it | It contacts nothing but your n8n, except for the version notice, which is off until you turn it on and sends nothing but a request for the number of the latest release (see Version notices). |
+| The dashboard tells someone you use it | It contacts nothing but your n8n, except for the version notice, which is off until you turn it on and sends nothing but a request for the number of the latest release (see Version notices). Next.js reports anonymous data about its use unless it is told not to, so every script here starts it with that turned off. |
 | A web page you visit tries to change the connection | Saving or removing it is the only thing the dashboard writes, and it answers only requests that prove they come from the dashboard's own page: `Sec-Fetch-Site: same-origin`, or an `Origin` exactly equal to the host when a browser does not send that. It also requires JSON, which a form on another site cannot send. A plain script with neither is refused. |
 | A web page you visit calls the dashboard | Routes answer only requests a browser marks as made from the dashboard itself (`Sec-Fetch-Site`). Forced scans cannot be started from anywhere else. The server sets no cookies, and nothing is readable from another origin. |
 | An instance sends names or messages that are markup | Everything from the instance is rendered as text. There is no raw HTML anywhere, identifiers are encoded in addresses, and a strict policy blocks script even if a bug let markup through. |
@@ -406,6 +406,9 @@ screen the sidebar becomes a bar along the bottom.
 `dev`, `build` and `typecheck` rebuild the parent package first, because the dashboard
 imports its compiled output and its types.
 
+`dev`, `build`, `start` and `build:demo` start Next.js through `scripts/run-next.mjs`, which turns its
+telemetry off for that command and leaves the setting of your computer alone.
+
 ```
 src/app/(app)/      the routes, inside one layout that holds the shell and the scan; the demo's are *.demo.tsx
 src/app/api/        the scan, connection check, connection and version notice routes
@@ -413,7 +416,7 @@ src/components/     shell, ui, onboarding, demo and one folder per route, each w
 src/i18n/           the English and Spanish dictionaries and the language of the page
 src/lib/            parsing, formatting, sorting, filtering, navigation and onboarding logic
 src/lib/server/     code that only runs on the server
-scripts/            the build, the policy and the audit of the demo
+scripts/            how Next.js is started, and the build, the policy and the audit of the demo
 public/logo/        the project logo for light and dark backgrounds
 public/og/          the picture shown when a link to the demo is shared
 tests/              unit tests, a DOM test of the keyboard shortcuts and the audit of the built demo
