@@ -1,6 +1,5 @@
 import { spawnSync } from 'node:child_process';
 import { cpSync, existsSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
 import path from 'node:path';
 import { auditDemo } from './demo-audit.mjs';
 import { withPolicy } from './demo-policy.mjs';
@@ -23,8 +22,7 @@ function htmlFiles(directory) {
 }
 
 function build() {
-  const next = createRequire(import.meta.url).resolve('next/dist/bin/next');
-  const result = spawnSync(process.execPath, [next, 'build'], {
+  const result = spawnSync(process.execPath, [path.join(import.meta.dirname, 'run-next.mjs'), 'build'], {
     cwd: root,
     stdio: 'inherit',
     env: { ...process.env, GREENLIGHT_STATIC_DEMO: '1' },
