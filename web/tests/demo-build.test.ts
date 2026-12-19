@@ -234,6 +234,12 @@ describe('where the demo lives', () => {
     expect(REPOSITORY_URL).toBe(`https://github.com/${REPOSITORY}`);
     expect(INSTALL_COMMANDS[0]).toBe(`git clone ${REPOSITORY_URL}.git`);
   });
+
+  it('gives the commands of the README, one per line, because Windows PowerShell does not know &&', () => {
+    const readme = readFileSync(path.resolve(import.meta.dirname, '../../README.md'), 'utf8').replaceAll('\r\n', '\n');
+
+    expect(readme).toContain(`\n${INSTALL_COMMANDS.join('\n')}\n`);
+  });
 });
 
 describe('the language of a page with no server', () => {

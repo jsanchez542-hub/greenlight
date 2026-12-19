@@ -10,7 +10,7 @@ It shows a snapshot. The scan result holds no time series, so the dashboard draw
 From the root of the project, with Node 22.12 or newer:
 
 ```bash
-npm install
+npm ci
 npm run panel    # builds the dashboard, starts it and opens it in your browser
 ```
 
@@ -283,7 +283,7 @@ put back afterwards, and `npm run build`, `npm run panel` and their tests behave
   pages. Everything below them, the components, the dictionaries and the styles, is the same code.
 - The data is always the sample, labelled "Sample data". The scanner, the settings and the
   version notice are not in the build. The Connect page becomes an explanation: the demo cannot
-  connect an n8n, and here are the three commands to install it and the link to the repository. The
+  connect an n8n, and here are the commands to install it and the link to the repository. The
   banner, the sidebar, the welcome and the tour lead there instead of to a form.
 - The language is chosen in the browser: what the visitor chose before (`greenlight.lang.v1` in
   the browser storage), then the language of the browser, then English. The pages are built in
