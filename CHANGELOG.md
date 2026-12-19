@@ -15,8 +15,8 @@ and the project follows [semantic versioning](https://semver.org); the README sa
   which with Node 22 rewrites `package-lock.json`, and git then refuses to replace it. They say
   `npm ci` now, and `npm run panel` leaves the one in `web/` alone. If git refuses on your clone, run
   `git restore package-lock.json web/package-lock.json` and pull again.
-- The commands on the install page of the demo work in the PowerShell that comes with Windows, which
-  does not know `&&`.
+- On the install page of the demo the commands work in the PowerShell that comes with Windows, which
+  does not know `&&`, and the button that copies them is no longer cut on a phone.
 
 ## [1.2.0] - 2026-12-03
 
