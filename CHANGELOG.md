@@ -11,6 +11,10 @@ and the project follows [semantic versioning](https://semver.org); the README sa
   anonymous data about its use unless it is told not to, so `npm run panel` did that while it built
   the dashboard, although the README says that the dashboard contacts nothing but your n8n. The
   setting that Next.js keeps on your computer is not touched.
+- A clone can be updated with `git pull` after following the instructions. They said `npm install`,
+  which with Node 22 rewrites `package-lock.json`, and git then refuses to replace it. They say
+  `npm ci` now, and `npm run panel` leaves the one in `web/` alone. If git refuses on your clone, run
+  `git restore package-lock.json web/package-lock.json` and pull again.
 
 ## [1.2.0] - 2026-12-03
 

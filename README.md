@@ -51,7 +51,7 @@ The dashboard is not in the npm package. It is in this repository, so you also n
 ```bash
 git clone https://github.com/jsanchez542-hub/greenlight.git
 cd greenlight
-npm install
+npm ci
 npm run panel
 ```
 
@@ -396,7 +396,11 @@ look at tools.
 `greenlight --version` tells you which version you have, and `greenlight doctor` prints it too, so it
 is in every bug report. To get the newest version with npx, write `npx greenlight-n8n@latest`. A
 global install is updated with `npm install --global greenlight-n8n@latest`, and a clone with
-`git pull` and then `npm install`. What changed is in [CHANGELOG.md](CHANGELOG.md).
+`git pull` and then `npm ci`. What changed is in [CHANGELOG.md](CHANGELOG.md).
+
+If `git pull` stops because it would overwrite a `package-lock.json`, run
+`git restore package-lock.json web/package-lock.json` and pull again. These instructions used to say
+`npm install`, which can rewrite those files.
 
 **Being told about a new version is optional and off by default**, because GreenLight otherwise
 contacts nothing but your n8n and your alert webhook. If you turn it on (a checkbox in the

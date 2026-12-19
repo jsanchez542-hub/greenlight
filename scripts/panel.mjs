@@ -31,9 +31,11 @@ function step(message, args) {
 
 // The audit summary is left out here: it reports advisories in development tools that never run
 // for the person using the dashboard, and would only alarm them. `npm audit` still works on its own.
+// Without --no-save the npm of Node 22 rewrites web/package-lock.json, and the next `git pull` stops.
 step(t.preparing, [
   'install',
   ...web,
+  '--no-save',
   '--no-audit',
   '--no-fund',
   '--loglevel=error',

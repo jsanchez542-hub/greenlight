@@ -10,7 +10,7 @@ Node 22.12 or newer.
 ```bash
 git clone https://github.com/jsanchez542-hub/greenlight.git
 cd greenlight
-npm install            # also compiles dist/
+npm ci                 # also compiles dist/
 npm test
 ```
 

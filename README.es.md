@@ -49,7 +49,7 @@ botón **Code, y luego Download ZIP** de esta página.
 ```bash
 git clone https://github.com/jsanchez542-hub/greenlight.git
 cd greenlight
-npm install
+npm ci
 npm run panel
 ```
 
@@ -410,8 +410,12 @@ ejecuciones revisadas, porque la 1.1 no miraba las herramientas.
 `greenlight --version` te dice qué versión tienes, y `greenlight doctor` también la imprime, de modo que
 aparezca en cada informe de error. Para tener la versión más reciente con npx, escribe
 `npx greenlight-n8n@latest`. Una instalación global se actualiza con
-`npm install --global greenlight-n8n@latest`, y un clon con `git pull` y luego `npm install`. Lo que
+`npm install --global greenlight-n8n@latest`, y un clon con `git pull` y luego `npm ci`. Lo que
 cambió está en [CHANGELOG.md](CHANGELOG.md) (en inglés).
+
+Si `git pull` se detiene porque sobrescribiría un `package-lock.json`, ejecuta
+`git restore package-lock.json web/package-lock.json` y vuelve a intentarlo. Estas instrucciones decían
+antes `npm install`, que puede reescribir esos archivos.
 
 **Que te avisen de una versión nueva es opcional y viene desactivado**, porque de otro modo GreenLight
 solo contacta con tu n8n y con tu webhook de alertas. Si lo activas (una casilla en el formulario de

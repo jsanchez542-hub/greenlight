@@ -84,6 +84,22 @@ describe.each(documents)('$file', ({ file, lang, exampleHeading }) => {
   });
 });
 
+describe('what a clone is told to run', () => {
+  it.each(['README.md', 'README.es.md', 'CONTRIBUTING.md', 'web/README.md'])(
+    '%s installs with npm ci, because npm install can rewrite the lockfile and stop the next git pull',
+    (file) => {
+      const commands = read(file);
+
+      expect(commands).toMatch(/^npm ci\b/m);
+      expect(commands).not.toMatch(/^npm install(?! --global)/m);
+    },
+  );
+
+  it('npm run panel installs the dashboard and leaves its lockfile as it is', () => {
+    expect(read('scripts/panel.mjs')).toContain("'--no-save'");
+  });
+});
+
 describe('the two READMEs', () => {
   const english = read('README.md');
   const spanish = read('README.es.md');

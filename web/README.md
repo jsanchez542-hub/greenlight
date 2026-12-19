@@ -10,7 +10,7 @@ It shows a snapshot. The scan result holds no time series, so the dashboard draw
 From the root of the project, with Node 22.12 or newer:
 
 ```bash
-npm install
+npm ci
 npm run panel    # builds the dashboard, starts it and opens it in your browser
 ```
 
