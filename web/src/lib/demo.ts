@@ -15,5 +15,6 @@ export const REPOSITORY_URL = 'https://github.com/jsanchez542-hub/greenlight';
 export const INSTALL_COMMANDS = [
   'git clone https://github.com/jsanchez542-hub/greenlight.git',
   'cd greenlight',
-  'npm install && npm run panel',
+  'npm ci',
+  'npm run panel',
 ] as const;
